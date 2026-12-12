@@ -356,7 +356,6 @@ namespace WallCheck {
     export function spritesHit(): Sprite[] {
         return lastSpritesHit
     }
-  // --------------------------------------------------
     // INDOORS DETECTION
     // --------------------------------------------------
 
@@ -475,6 +474,3 @@ namespace WallCheck {
         return blockedPercentage >= threshold
     }
 }
-}
-}
-}}}}}}}
