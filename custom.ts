@@ -312,28 +312,27 @@ namespace WallCheck {
                     }
 
 
-                    if (foundSprite == null) {
-                        for (const target of targets) {
-                            const halfW = target.width / 2
-                            const halfH = target.height / 2
+if (foundSprite == null) {
+    for (const target of targets) {
+        const halfW = target.width / 2
+        const halfH = target.height / 2
 
-                            if (
-                                checkX >= target.x - halfW &&
-                                checkX <= target.x + halfW &&
-                                checkY >= target.y - halfH &&
-                                checkY <= target.y + halfH
-                            ) {
-                                foundSprite = target
-                                lastSpritesHit.push(target)
-                                break
-                            }
-                        }
-                    }
-                }
+        if (
+            checkX >= target.x - halfW &&
+            checkX <= target.x + halfW &&
+            checkY >= target.y - halfH &&
+            checkY <= target.y + halfH
+        ) {
+            foundSprite = target
+            lastSpritesHit.push(target)
+            break
+        }
+    }
+}
 
-                if (foundWall || foundSprite != null) {
-                    break
-                }
+if (foundWall || foundSprite != null) {
+    break
+}
             }
         }
     }
