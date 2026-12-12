@@ -1,5 +1,3 @@
-
-
 /**
  * WallCheck 2.0
  * Line-of-sight and fan-shaped raycasting for MakeCode Arcade.
@@ -12,12 +10,10 @@ namespace WallCheck {
     // SETTINGS
     // --------------------------------------------------
 
-    // Default width preserves the original 2-pixel offsets.
     let rayWidth = 4
 
     /**
      * Sets the global width of all rays, in pixels.
-     * Width 4 means offsets of -2, 0, and +2 pixels.
      */
     //% block="set ray width to $width pixels"
     //% blockId=wallcheck_set_ray_width
@@ -27,109 +23,11 @@ namespace WallCheck {
     }
 
     // --------------------------------------------------
-    // INTERNAL RAY CASTING
-    // --------------------------------------------------
-
-    function castSingleRay(
-        startX: number,
-        startY: number,
-        angle: number,
-        maxDistance: number,
-        origin: Sprite,
-        targetSprites: Sprite[],
-        wallHandler: (tileColumn: number, tileRow: number,
-            hitX: number, hitY: number, distance: number,
-            angle: number, rayIndex: number) => void,
-        spriteHandler: (hitSprite: Sprite,
-            hitX: number, hitY: number, distance: number,
-            angle: number, rayIndex: number) => void,
-        rayIndex: number
-    ): void {
-
-        const radians = angle * Math.PI / 180
-        const dirX = Math.cos(radians)
-        const dirY = Math.sin(radians)
-
-        // Perpendicular direction for the two side checks.
-        const perpendicularX = -dirY
-        const perpendicularY = dirX
-
-        const halfWidth = rayWidth / 2
-        const stepSize = 2
-        const steps = Math.ceil(maxDistance / stepSize)
-
-        for (let i = 1; i <= steps; i++) {
-            const distance = Math.min(i * stepSize, maxDistance)
-
-            const centerX = startX + dirX * distance
-            const centerY = startY + dirY * distance
-
-            // Check left, center, and right paths.
-            for (let side = -1; side <= 1; side++) {
-
-                const offset = side * halfWidth
-
-                const checkX = centerX + perpendicularX * offset
-                const checkY = centerY + perpendicularY * offset
-
-                const tileColumn = Math.floor(checkX / 16)
-                const tileRow = Math.floor(checkY / 16)
-
-                // Walls take priority if both are encountered
-                // at the same sample position.
-                const location = tiles.getTileLocation(
-                    tileColumn,
-                    tileRow
-                )
-
-                if (tiles.tileAtLocationIsWall(location)) {
-                    wallHandler(
-                        tileColumn,
-                        tileRow,
-                        checkX,
-                        checkY,
-                        distance,
-                        angle,
-                        rayIndex
-                    )
-                    return
-                }
-
-                // Check sprites at this sample position.
-                for (const target of targetSprites) {
-                    if (target != origin) {
-                        const halfSpriteWidth = target.width / 2
-                        const halfSpriteHeight = target.height / 2
-
-                        if (
-                            checkX >= target.x - halfSpriteWidth &&
-                            checkX <= target.x + halfSpriteWidth &&
-                            checkY >= target.y - halfSpriteHeight &&
-                            checkY <= target.y + halfSpriteHeight
-                        ) {
-                            spriteHandler(
-                                target,
-                                checkX,
-                                checkY,
-                                distance,
-                                angle,
-                                rayIndex
-                            )
-                            return
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // --------------------------------------------------
-    // EXISTING LINE OF SIGHT
+    // LINE OF SIGHT
     // --------------------------------------------------
 
     /**
      * Returns true if a wall blocks the line between two sprites.
-     * Uses the global ray width.
      */
     //% block="wall between $first and $second"
     //% blockId=wallcheck_between_sprites
@@ -142,7 +40,6 @@ namespace WallCheck {
 
         const dx = second.x - first.x
         const dy = second.y - first.y
-
         const distance = Math.sqrt(dx * dx + dy * dy)
 
         if (distance < 1) {
@@ -150,20 +47,19 @@ namespace WallCheck {
         }
 
         const steps = Math.ceil(distance / 4)
-
         const perpendicularX = -dy / distance
         const perpendicularY = dx / distance
         const halfWidth = rayWidth / 2
 
         for (let i = 1; i < steps; i++) {
-            const t = i / steps
 
+            const t = i / steps
             const centerX = first.x + dx * t
             const centerY = first.y + dy * t
 
             for (let side = -1; side <= 1; side++) {
-                const offset = side * halfWidth
 
+                const offset = side * halfWidth
                 const checkX = centerX + perpendicularX * offset
                 const checkY = centerY + perpendicularY * offset
 
@@ -182,14 +78,11 @@ namespace WallCheck {
     }
 
     // --------------------------------------------------
-    // EXISTING VISIBILITY EVENT
+    // VISIBILITY EVENT
     // --------------------------------------------------
 
     /**
      * Runs code whenever sprites of these kinds have clear sight.
-     * @param kind first sprite kind
-     * @param otherKind second sprite kind
-     * @param handler code to run
      */
     //% block="on $sprite of kind $kind sees $otherSprite of kind $otherKind"
     //% blockId=wallcheck_on_sees
@@ -202,11 +95,13 @@ namespace WallCheck {
     ): void {
 
         game.onUpdate(function () {
+
             const firstSprites = sprites.allOfKind(kind)
             const secondSprites = sprites.allOfKind(otherKind)
 
             for (const sprite of firstSprites) {
                 for (const otherSprite of secondSprites) {
+
                     if (
                         sprite != otherSprite &&
                         !isWallBetween(sprite, otherSprite)
@@ -218,9 +113,8 @@ namespace WallCheck {
         })
     }
 
-
     // --------------------------------------------------
-    // FAN RAYCASTING 5.0~
+    // FAN RAYCASTING
     // --------------------------------------------------
 
     let lastTilesHit: Image[] = []
@@ -228,6 +122,7 @@ namespace WallCheck {
 
     /**
      * Casts multiple rays and stores their first hits.
+     * Each ray stops at its first wall or target sprite.
      * Misses are not added to either array.
      */
 
@@ -242,107 +137,129 @@ namespace WallCheck {
     //% minLength.min=0 minLength.max=512 minLength.defl=0
     //% maxLength.min=1 maxLength.max=512 maxLength.defl=100
     //% targetKind.shadow=spritekind
+    export function castAround(
+        startX: number,
+        startY: number,
+        startingDegrees: number,
+        degreesBetween: number,
+        rayCount: number,
+        minLength: number,
+        maxLength: number,
+        targetKind: number
+    ): void {
 
-export function castAround(
-    startX: number,
-    startY: number,
-    startingDegrees: number,
-    degreesBetween: number,
-    rayCount: number,
-    minLength: number,
-    maxLength: number,
-    targetKind: number
-): void {
+        // Clear the previous results.
+        lastTilesHit = []
+        lastSpritesHit = []
 
-    lastTilesHit = []
-    lastSpritesHit = []
+        // Validate the inputs.
+        rayCount = Math.max(1, Math.floor(rayCount))
+        minLength = Math.max(0, minLength)
+        maxLength = Math.max(minLength, maxLength)
 
-    rayCount = Math.max(1, Math.floor(rayCount))
-    minLength = Math.max(0, minLength)
-    maxLength = Math.max(minLength, maxLength)
+        const targets = sprites.allOfKind(targetKind)
 
-    const targets = sprites.allOfKind(targetKind)
+        // Cast each ray.
+        for (let ray = 0; ray < rayCount; ray++) {
 
-    for (let ray = 0; ray < rayCount; ray++) {
+            const angle = startingDegrees + ray * degreesBetween
+            const radians = angle * Math.PI / 180
 
-        const angle = startingDegrees + ray * degreesBetween
-        const radians = angle * Math.PI / 180
+            const dirX = Math.cos(radians)
+            const dirY = Math.sin(radians)
 
-        const dirX = Math.cos(radians)
-        const dirY = Math.sin(radians)
+            const perpendicularX = -dirY
+            const perpendicularY = dirX
 
-        const perpendicularX = -dirY
-        const perpendicularY = dirX
+            const halfWidth = rayWidth / 2
+            const stepSize = 2
+            const steps = Math.ceil(maxLength / stepSize)
 
-        const halfWidth = rayWidth / 2
-        const stepSize = 2
-        const steps = Math.ceil(maxLength / stepSize)
+            let foundSprite: Sprite = null
+            let foundWall = false
 
-        let foundSprite: Sprite = null
-        let foundWall = false
+            // Move outward along the ray.
+            for (let step = 1; step <= steps; step++) {
 
-        for (let step = 1; step <= steps; step++) {
+                const distance = Math.min(
+                    step * stepSize,
+                    maxLength
+                )
 
-            const distance = Math.min(step * stepSize, maxLength)
-
-            if (distance < minLength) {
-                continue
-            }
-
-            const centerX = startX + dirX * distance
-            const centerY = startY + dirY * distance
-
-            for (let side = -1; side <= 1; side++) {
-
-                const offset = side * halfWidth
-
-                const checkX = centerX + perpendicularX * offset
-                const checkY = centerY + perpendicularY * offset
-
-                const column = Math.floor(checkX / 16)
-                const row = Math.floor(checkY / 16)
-
-                const location = tiles.getTileLocation(column, row)
-
-                if (tiles.tileAtLocationIsWall(location)) {
-                    lastTilesHit.push(
-                        tiles.tileImageAtLocation(location)
-                    )
-                    foundWall = true
-                    break
+                if (distance < minLength) {
+                    continue
                 }
 
-                if (foundSprite == null) {
-                    for (const target of targets) {
+                const centerX = startX + dirX * distance
+                const centerY = startY + dirY * distance
 
-                        const halfW = target.width / 2
-                        const halfH = target.height / 2
+                // Check left, center, and right.
+                for (let side = -1; side <= 1; side++) {
 
-                        if (
-                            checkX >= target.x - halfW &&
-                            checkX <= target.x + halfW &&
-                            checkY >= target.y - halfH &&
-                            checkY <= target.y + halfH
-                        ) {
-                            foundSprite = target
-                            lastSpritesHit.push(target)
-                            break
+                    const offset = side * halfWidth
+
+                    const checkX =
+                        centerX + perpendicularX * offset
+
+                    const checkY =
+                        centerY + perpendicularY * offset
+
+                    const column = Math.floor(checkX / 16)
+                    const row = Math.floor(checkY / 16)
+
+                    const location =
+                        tiles.getTileLocation(column, row)
+
+                    // Check for a wall first.
+                    if (tiles.tileAtLocationIsWall(location)) {
+
+                        lastTilesHit.push(
+                            tiles.tileImageAtLocation(location)
+                        )
+
+                        foundWall = true
+                        break
+                    }
+
+                    // Check for a target sprite.
+                    if (foundSprite == null) {
+
+                        for (const target of targets) {
+
+                            const halfW = target.width / 2
+                            const halfH = target.height / 2
+
+                            if (
+                                checkX >= target.x - halfW &&
+                                checkX <= target.x + halfW &&
+                                checkY >= target.y - halfH &&
+                                checkY <= target.y + halfH
+                            ) {
+
+                                foundSprite = target
+                                lastSpritesHit.push(target)
+                                break
+                            }
                         }
+                    }
+
+                    // Stop checking the sides after a hit.
+                    if (foundWall || foundSprite != null) {
+                        break
                     }
                 }
 
+                // Stop this ray after its first hit.
                 if (foundWall || foundSprite != null) {
                     break
                 }
             }
-
-            if (foundWall || foundSprite != null) {
-                break
-            }
         }
     }
-}
 
+    // --------------------------------------------------
+    // HIT REPORTERS
+    // --------------------------------------------------
 
     //% block="tile walls hit"
     //% blockId=wallcheck_tiles_hit
@@ -355,12 +272,14 @@ export function castAround(
     export function spritesHit(): Sprite[] {
         return lastSpritesHit
     }
+
+    // --------------------------------------------------
     // INDOORS DETECTION
     // --------------------------------------------------
 
     /**
-     * Returns true if enough rays around a sprite
-     * are blocked by tile walls or selected wall sprites.
+     * Returns true if enough surrounding rays are blocked
+     * by tile walls or sprites of the selected kind.
      */
 
     //% block="sprite $sprite indoors walls are always counted sprite kind $wallKind with threshold $threshold percent"
@@ -385,6 +304,7 @@ export function castAround(
 
         let blockedRays = 0
 
+        // Cast 24 rays around the sprite.
         for (let ray = 0; ray < rayCount; ray++) {
 
             const angle = ray * (360 / rayCount)
@@ -397,9 +317,9 @@ export function castAround(
             const perpendicularY = dirX
 
             const halfWidth = rayWidth / 2
-
             let blocked = false
 
+            // Move outward along this ray.
             for (
                 let distance = stepSize;
                 distance <= maxLength;
@@ -409,6 +329,7 @@ export function castAround(
                 const centerX = sprite.x + dirX * distance
                 const centerY = sprite.y + dirY * distance
 
+                // Check left, center, and right.
                 for (let side = -1; side <= 1; side++) {
 
                     const offset = side * halfWidth
@@ -419,19 +340,19 @@ export function castAround(
                     const checkY =
                         centerY + perpendicularY * offset
 
-                    // Check tile walls first.
                     const column = Math.floor(checkX / 16)
                     const row = Math.floor(checkY / 16)
 
                     const location =
                         tiles.getTileLocation(column, row)
 
+                    // Tile walls always count.
                     if (tiles.tileAtLocationIsWall(location)) {
                         blocked = true
                         break
                     }
 
-                    // Check sprites of the selected wall kind.
+                    // Check selected wall sprites.
                     for (const wall of wallSprites) {
 
                         if (wall == sprite) {
