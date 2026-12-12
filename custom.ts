@@ -329,7 +329,7 @@ if (foundSprite == null) {
         }
     }
 }
-
+                }
 if (foundWall || foundSprite != null) {
     break
 }
