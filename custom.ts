@@ -328,7 +328,7 @@ namespace WallCheck {
             break
         }
     }
-}
+
                 }
 
                 if (foundWall) {
@@ -469,5 +469,5 @@ namespace WallCheck {
     }
 }
 
-}
+
 
