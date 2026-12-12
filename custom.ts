@@ -317,18 +317,24 @@ namespace WallCheck {
         const halfW = target.width / 2
         const halfH = target.height / 2
 
-        if (
-            checkX >= target.x - halfW &&
-            checkX <= target.x + halfW &&
-            checkY >= target.y - halfH &&
-            checkY <= target.y + halfH
-        ) {
-            foundSprite = target
-            lastSpritesHit.push(target)
-            break
-        }
-    }
+       
+                    if (foundSprite == null) {
+                        for (const target of targets) {
+                            const halfW = target.width / 2
+                            const halfH = target.height / 2
 
+                            if (
+                                checkX >= target.x - halfW &&
+                                checkX <= target.x + halfW &&
+                                checkY >= target.y - halfH &&
+                                checkY <= target.y + halfH
+                            ) {
+                                foundSprite = target
+                                lastSpritesHit.push(target)
+                                break
+                            }
+                        }
+                    }
                 }
 
                 if (foundWall || foundSprite != null) {
@@ -337,7 +343,7 @@ namespace WallCheck {
             }
         }
     }
-    
+
 
     //% block="tile walls hit"
     //% blockId=wallcheck_tiles_hit
