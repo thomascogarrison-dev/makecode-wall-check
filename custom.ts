@@ -351,3 +351,123 @@ namespace WallCheck {
     }
 
 }
+
+
+    // --------------------------------------------------
+    // INDOORS DETECTION
+    // --------------------------------------------------
+
+    /**
+     * Returns true if enough rays around a sprite
+     * are blocked by tile walls or selected wall sprites.
+     */
+
+    //% block="sprite $sprite indoors walls are always counted sprite kind $wallKind with threshold $threshold percent"
+    //% blockId=wallcheck_is_indoors
+    //% inlineInputMode=inline
+    //% wallKind.shadow=spritekind
+    //% threshold.min=0 threshold.max=100
+    //% threshold.defl=75
+    export function isIndoors(
+        sprite: Sprite,
+        wallKind: number,
+        threshold: number
+    ): boolean {
+
+        const rayCount = 24
+        const maxLength = 100
+        const stepSize = 2
+
+        threshold = Math.max(0, Math.min(100, threshold))
+
+        const wallSprites = sprites.allOfKind(wallKind)
+
+        let blockedRays = 0
+
+        for (let ray = 0; ray < rayCount; ray++) {
+
+            const angle = ray * (360 / rayCount)
+            const radians = angle * Math.PI / 180
+
+            const dirX = Math.cos(radians)
+            const dirY = Math.sin(radians)
+
+            const perpendicularX = -dirY
+            const perpendicularY = dirX
+
+            const halfWidth = rayWidth / 2
+
+            let blocked = false
+
+            for (
+                let distance = stepSize;
+                distance <= maxLength;
+                distance += stepSize
+            ) {
+
+                const centerX = sprite.x + dirX * distance
+                const centerY = sprite.y + dirY * distance
+
+                for (let side = -1; side <= 1; side++) {
+
+                    const offset = side * halfWidth
+
+                    const checkX =
+                        centerX + perpendicularX * offset
+
+                    const checkY =
+                        centerY + perpendicularY * offset
+
+                    // Check tile walls first.
+                    const column = Math.floor(checkX / 16)
+                    const row = Math.floor(checkY / 16)
+
+                    const location =
+                        tiles.getTileLocation(column, row)
+
+                    if (tiles.tileAtLocationIsWall(location)) {
+                        blocked = true
+                        break
+                    }
+
+                    // Check sprites of the selected wall kind.
+                    for (const wall of wallSprites) {
+
+                        if (wall == sprite) {
+                            continue
+                        }
+
+                        const halfW = wall.width / 2
+                        const halfH = wall.height / 2
+
+                        if (
+                            checkX >= wall.x - halfW &&
+                            checkX <= wall.x + halfW &&
+                            checkY >= wall.y - halfH &&
+                            checkY <= wall.y + halfH
+                        ) {
+                            blocked = true
+                            break
+                        }
+                    }
+
+                    if (blocked) {
+                        break
+                    }
+                }
+
+                if (blocked) {
+                    break
+                }
+            }
+
+            if (blocked) {
+                blockedRays++
+            }
+        }
+
+        const blockedPercentage =
+            blockedRays / rayCount * 100
+
+        return blockedPercentage >= threshold
+    }
