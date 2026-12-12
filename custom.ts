@@ -282,7 +282,7 @@ namespace WallCheck {
      * by tile walls or sprites of the selected kind.
      */
 
-    //% block="sprite $sprite indoors walls are always counted sprite kind $wallKind with threshold $threshold percent"
+    //% block="sprite $sprite indoors sprite kind $wallKind with threshold $threshold percent"
     //% blockId=wallcheck_is_indoors
     //% inlineInputMode=inline
     //% wallKind.shadow=spritekind
