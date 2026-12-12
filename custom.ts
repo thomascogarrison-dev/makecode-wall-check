@@ -337,6 +337,7 @@ namespace WallCheck {
             }
         }
     }
+    }
 
     //% block="tile walls hit"
     //% blockId=wallcheck_tiles_hit
