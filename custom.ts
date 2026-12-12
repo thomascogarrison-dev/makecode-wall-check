@@ -311,13 +311,7 @@ namespace WallCheck {
                         break
                     }
 
-                    if (foundSprite == null) {
-    for (const target of targets) {
 
-        const halfW = target.width / 2
-        const halfH = target.height / 2
-
-       
                     if (foundSprite == null) {
                         for (const target of targets) {
                             const halfW = target.width / 2
