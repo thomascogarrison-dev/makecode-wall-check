@@ -331,7 +331,7 @@ namespace WallCheck {
 
                 }
 
-                if (foundWall) {
+                if (foundWalll || foundSprite != null) {
                     break
                 }
             }
@@ -468,5 +468,5 @@ namespace WallCheck {
         return blockedPercentage >= threshold
     }
 }
-}
+
 
