@@ -336,7 +336,7 @@ if (foundWall || foundSprite != null) {
             }
         }
     }
-
+    }
 
     //% block="tile walls hit"
     //% blockId=wallcheck_tiles_hit
