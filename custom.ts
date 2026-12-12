@@ -475,6 +475,5 @@ namespace WallCheck {
         return blockedPercentage >= threshold
     }
 }
+}
 
-
-    }}
