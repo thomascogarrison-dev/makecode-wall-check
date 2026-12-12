@@ -331,13 +331,13 @@ namespace WallCheck {
 
                 }
 
-                if (foundWalll || foundSprite != null) {
+                if (foundWall || foundSprite != null) {
                     break
                 }
             }
         }
     }
-    }
+    
 
     //% block="tile walls hit"
     //% blockId=wallcheck_tiles_hit
