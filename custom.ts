@@ -242,101 +242,107 @@ namespace WallCheck {
     //% minLength.min=0 minLength.max=512 minLength.defl=0
     //% maxLength.min=1 maxLength.max=512 maxLength.defl=100
     //% targetKind.shadow=spritekind
-    export function castAround(
-        startX: number,
-        startY: number,
-        startingDegrees: number,
-        degreesBetween: number,
-        rayCount: number,
-        minLength: number,
-        maxLength: number,
-        targetKind: number
-    ): void {
 
-        lastTilesHit = []
-        lastSpritesHit = []
+export function castAround(
+    startX: number,
+    startY: number,
+    startingDegrees: number,
+    degreesBetween: number,
+    rayCount: number,
+    minLength: number,
+    maxLength: number,
+    targetKind: number
+): void {
 
-        rayCount = Math.max(1, Math.floor(rayCount))
-        minLength = Math.max(0, minLength)
-        maxLength = Math.max(minLength, maxLength)
+    lastTilesHit = []
+    lastSpritesHit = []
 
-        const targets = sprites.allOfKind(targetKind)
+    rayCount = Math.max(1, Math.floor(rayCount))
+    minLength = Math.max(0, minLength)
+    maxLength = Math.max(minLength, maxLength)
 
-        for (let ray = 0; ray < rayCount; ray++) {
+    const targets = sprites.allOfKind(targetKind)
 
-            const angle = startingDegrees + ray * degreesBetween
-            const radians = angle * Math.PI / 180
+    for (let ray = 0; ray < rayCount; ray++) {
 
-            const dirX = Math.cos(radians)
-            const dirY = Math.sin(radians)
+        const angle = startingDegrees + ray * degreesBetween
+        const radians = angle * Math.PI / 180
 
-            const perpendicularX = -dirY
-            const perpendicularY = dirX
+        const dirX = Math.cos(radians)
+        const dirY = Math.sin(radians)
 
-            const halfWidth = rayWidth / 2
-            const stepSize = 2
-            const steps = Math.ceil(maxLength / stepSize)
+        const perpendicularX = -dirY
+        const perpendicularY = dirX
 
-            let foundSprite: Sprite = null
-            let foundWall = false
+        const halfWidth = rayWidth / 2
+        const stepSize = 2
+        const steps = Math.ceil(maxLength / stepSize)
 
-            for (let step = 1; step <= steps; step++) {
+        let foundSprite: Sprite = null
+        let foundWall = false
 
-                const distance = Math.min(step * stepSize, maxLength)
+        for (let step = 1; step <= steps; step++) {
 
-                if (distance < minLength) {
-                    continue
+            const distance = Math.min(step * stepSize, maxLength)
+
+            if (distance < minLength) {
+                continue
+            }
+
+            const centerX = startX + dirX * distance
+            const centerY = startY + dirY * distance
+
+            for (let side = -1; side <= 1; side++) {
+
+                const offset = side * halfWidth
+
+                const checkX = centerX + perpendicularX * offset
+                const checkY = centerY + perpendicularY * offset
+
+                const column = Math.floor(checkX / 16)
+                const row = Math.floor(checkY / 16)
+
+                const location = tiles.getTileLocation(column, row)
+
+                if (tiles.tileAtLocationIsWall(location)) {
+                    lastTilesHit.push(
+                        tiles.tileImageAtLocation(location)
+                    )
+                    foundWall = true
+                    break
                 }
 
-                const centerX = startX + dirX * distance
-                const centerY = startY + dirY * distance
+                if (foundSprite == null) {
+                    for (const target of targets) {
 
-                for (let side = -1; side <= 1; side++) {
+                        const halfW = target.width / 2
+                        const halfH = target.height / 2
 
-                    const offset = side * halfWidth
-
-                    const checkX = centerX + perpendicularX * offset
-                    const checkY = centerY + perpendicularY * offset
-
-                    const column = Math.floor(checkX / 16)
-                    const row = Math.floor(checkY / 16)
-
-                    const location = tiles.getTileLocation(column, row)
-
-                    if (tiles.tileAtLocationIsWall(location)) {
-                        lastTilesHit.push(
-                            tiles.tileImageAtLocation(location)
-                        )
-                        foundWall = true
-                        break
+                        if (
+                            checkX >= target.x - halfW &&
+                            checkX <= target.x + halfW &&
+                            checkY >= target.y - halfH &&
+                            checkY <= target.y + halfH
+                        ) {
+                            foundSprite = target
+                            lastSpritesHit.push(target)
+                            break
+                        }
                     }
-
-
-if (foundSprite == null) {
-    for (const target of targets) {
-        const halfW = target.width / 2
-        const halfH = target.height / 2
-
-        if (
-            checkX >= target.x - halfW &&
-            checkX <= target.x + halfW &&
-            checkY >= target.y - halfH &&
-            checkY <= target.y + halfH
-        ) {
-            foundSprite = target
-            lastSpritesHit.push(target)
-            break
-        }
-    }
-}
                 }
-if (foundWall || foundSprite != null) {
-    break
-}
+
+                if (foundWall || foundSprite != null) {
+                    break
+                }
+            }
+
+            if (foundWall || foundSprite != null) {
+                break
             }
         }
     }
-    }
+}
+
 
     //% block="tile walls hit"
     //% blockId=wallcheck_tiles_hit
